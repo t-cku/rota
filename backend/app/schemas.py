@@ -3,7 +3,9 @@
 FastAPI checks incoming JSON against these and replies 422 with a clear
 message if something is missing or invalid.
 """
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from datetime import datetime, timedelta
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def find_duplicate(names):
@@ -69,3 +71,29 @@ class HouseholdOut(BaseModel):
     name: str
     members: list[MemberOut]
     tasks: list[TaskOut]
+
+
+class UnavailabilityIn(BaseModel):
+    member_id: int
+    start: AwareDatetime  # must include a timezone, e.g. 2026-11-10T00:00:00Z
+    end: AwareDatetime
+
+    @field_validator("start", "end")
+    @classmethod
+    def must_be_utc(cls, dt):
+        if dt.utcoffset() != timedelta(0):
+            raise ValueError("times must be in UTC, e.g. 2026-11-10T00:00:00Z")
+        return dt
+
+    @model_validator(mode="after")
+    def end_after_start(self):
+        if self.end <= self.start:
+            raise ValueError("end must be after start")
+        return self
+
+
+class UnavailabilityOut(BaseModel):
+    id: int
+    member_id: int
+    start: datetime
+    end: datetime
