@@ -97,3 +97,18 @@ class UnavailabilityOut(BaseModel):
     member_id: int
     start: datetime
     end: datetime
+
+
+class GenerateIn(BaseModel):
+    weeks: int = Field(gt=0, le=52)  # 1 to 52 weeks from the rota start
+
+
+class SlotOut(BaseModel):
+    id: int
+    task_id: int
+    task_name: str
+    member_id: int
+    member_name: str
+    start: datetime
+    end: datetime
+    status: str

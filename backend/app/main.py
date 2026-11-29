@@ -1,20 +1,28 @@
 """The API. Each endpoint: load from the database -> call the engine -> save."""
 from contextlib import asynccontextmanager
-from datetime import timezone
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from engine import models
+from engine.assignment import assign
 
 from .db import Base, engine, get_db
 from .schemas import (
+    GenerateIn,
     HouseholdIn,
     HouseholdOut,
     MemberOut,
+    SlotOut,
     TaskOut,
     UnavailabilityIn,
     UnavailabilityOut,
 )
-from .tables import HouseholdRow, MemberRow, TaskRow, UnavailabilityRow
+from .tables import HouseholdRow, MemberRow, SlotRow, TaskRow, UnavailabilityRow
+
+ROTA_START = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
 
 @asynccontextmanager
@@ -33,6 +41,11 @@ def to_db(dt):
 
 def from_db(dt):
     return dt.replace(tzinfo=timezone.utc)
+
+
+def get_now():
+    """The current time. Tests replace this so they don't depend on today's date."""
+    return datetime.now(timezone.utc)
 
 
 def get_household(db, household_id):
@@ -94,3 +107,76 @@ def add_unavailability(household_id: int, body: UnavailabilityIn, db: Session = 
     return UnavailabilityOut(
         id=row.id, member_id=row.member_id, start=from_db(row.start), end=from_db(row.end)
     )
+
+
+def household_slots(db, household):
+    """All slots for this household's tasks, in time order."""
+    task_ids = [t.id for t in household.tasks]
+    query = select(SlotRow).where(SlotRow.task_id.in_(task_ids)).order_by(SlotRow.start, SlotRow.task_id)
+    return list(db.scalars(query))
+
+
+def slot_out(slot, household):
+    tasks = {t.id: t.name for t in household.tasks}
+    members = {m.id: m.name for m in household.members}
+    return SlotOut(
+        id=slot.id,
+        task_id=slot.task_id,
+        task_name=tasks[slot.task_id],
+        member_id=slot.member_id,
+        member_name=members[slot.member_id],
+        start=from_db(slot.start),
+        end=from_db(slot.end),
+        status=slot.status,
+    )
+
+
+@app.post("/households/{household_id}/generate", response_model=list[SlotOut])
+def generate(
+    household_id: int,
+    body: GenerateIn,
+    db: Session = Depends(get_db),
+    now: datetime = Depends(get_now),
+):
+    """Make the rota from ROTA_START for `weeks` weeks.
+    - Slots that have started, or are done, are kept exactly as they are.
+    - Future pending slots are replaced by a fresh rota (e.g. to respect a new holiday).
+    - Any gaps (no slot yet for that chore at that time) are filled, past or future."""
+    household = get_household(db, household_id)
+
+    # 1. Load: database rows -> engine objects
+    members = [models.Member(id=m.id, name=m.name) for m in household.members]
+    tasks = [
+        models.Task(id=t.id, name=t.name, weight=t.weight, every_n_days=t.every_n_days)
+        for t in household.tasks
+    ]
+    member_ids = [m.id for m in household.members]
+    away_rows = db.scalars(select(UnavailabilityRow).where(UnavailabilityRow.member_id.in_(member_ids)))
+    away = [
+        models.Unavailability(member_id=u.member_id, start=from_db(u.start), end=from_db(u.end))
+        for u in away_rows
+    ]
+
+    # 2. Engine: the fair rota for the whole period
+    new_slots = assign(members, tasks, away, ROTA_START, body.weeks)
+
+    # 3. Save: keep the past and anything done; replace future pending slots; fill gaps
+    kept = set()
+    for slot in household_slots(db, household):
+        if from_db(slot.start) >= now and slot.status == "pending":
+            db.delete(slot)
+        else:
+            kept.add((slot.task_id, from_db(slot.start)))
+    for s in new_slots:
+        if (s.task_id, s.start) not in kept:
+            db.add(SlotRow(task_id=s.task_id, member_id=s.member_id, start=to_db(s.start), end=to_db(s.end)))
+    db.commit()
+
+    return [slot_out(slot, household) for slot in household_slots(db, household)]
+
+
+@app.get("/households/{household_id}/rota", response_model=list[SlotOut])
+def get_rota(household_id: int, db: Session = Depends(get_db)):
+    """Every slot in the household's rota, in time order."""
+    household = get_household(db, household_id)
+    return [slot_out(slot, household) for slot in household_slots(db, household)]
