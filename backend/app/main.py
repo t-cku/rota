@@ -16,6 +16,7 @@ from .schemas import (
     HouseholdOut,
     MemberOut,
     SlotOut,
+    SwapIn,
     TaskOut,
     UnavailabilityIn,
     UnavailabilityOut,
@@ -180,3 +181,43 @@ def get_rota(household_id: int, db: Session = Depends(get_db)):
     """Every slot in the household's rota, in time order."""
     household = get_household(db, household_id)
     return [slot_out(slot, household) for slot in household_slots(db, household)]
+
+
+def get_slot(db, slot_id):
+    """Load a slot and its household, or reply 404 if the slot doesn't exist."""
+    slot = db.get(SlotRow, slot_id)
+    if slot is None:
+        raise HTTPException(status_code=404, detail=f"slot {slot_id} not found")
+    household = db.get(HouseholdRow, db.get(TaskRow, slot.task_id).household_id)
+    return slot, household
+
+
+@app.post("/slots/{slot_id}/complete", response_model=SlotOut)
+def complete_slot(slot_id: int, db: Session = Depends(get_db)):
+    """Mark a chore as done. Doing it twice is harmless (e.g. a double click)."""
+    slot, household = get_slot(db, slot_id)
+    slot.status = "done"
+    db.commit()
+    return slot_out(slot, household)
+
+
+@app.post("/slots/{slot_id}/swap", response_model=SlotOut)
+def swap_slot(slot_id: int, body: SwapIn, db: Session = Depends(get_db)):
+    """Give a chore to another member of the same household."""
+    slot, household = get_slot(db, slot_id)
+    members = {m.id: m.name for m in household.members}
+    if body.to_member not in members:
+        raise HTTPException(
+            status_code=404, detail=f"member {body.to_member} is not in household {household.id}"
+        )
+    name = members[body.to_member]
+    if slot.status != "pending":
+        raise HTTPException(status_code=409, detail=f"slot {slot_id} is {slot.status}, so it can't be swapped")
+    if body.to_member == slot.member_id:
+        raise HTTPException(status_code=409, detail=f"slot {slot_id} is already {name}'s")
+    away = db.scalars(select(UnavailabilityRow).where(UnavailabilityRow.member_id == body.to_member))
+    if any(u.start < slot.end and slot.start < u.end for u in away):  # same overlap rule as the engine
+        raise HTTPException(status_code=409, detail=f"{name} is unavailable during this slot")
+    slot.member_id = body.to_member
+    db.commit()
+    return slot_out(slot, household)

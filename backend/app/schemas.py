@@ -112,3 +112,7 @@ class SlotOut(BaseModel):
     start: datetime
     end: datetime
     status: str
+
+
+class SwapIn(BaseModel):
+    to_member: int  # id of the member who will do the chore instead
