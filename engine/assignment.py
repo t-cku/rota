@@ -1,9 +1,11 @@
-"""Fair assignment: give each slot to the available member with the lowest
-accumulated weighted load. Pure Python, no I/O.
+"""Fair assignment: everyone gets a fair share of each type of chore, and of
+the total work. Pure Python, no I/O.
 
 Rules:
-- Every rota starts each member's load at 0 (no memory of earlier rotas).
-- Ties go to the member with the lowest id.
+- Each slot goes to the available member who has done THIS chore the fewest times.
+- If tied: the one with the lowest accumulated weighted load (total points).
+- If still tied: the member with the lowest id.
+- Every rota starts each member's counts and load at 0 (no memory of earlier rotas).
 - A member is unavailable if any unavailability period overlaps the slot.
 - If nobody is available, that slot is left out.
 """
@@ -40,15 +42,21 @@ def assign(members, tasks, unavailability, start, weeks):
     # (Same start time -> lower task id first, so the result is always the same.)
     occurrences.sort(key=lambda o: (o[0], o[1].id))
 
-    # Step 3: for each occurrence, pick the free member with the lowest load.
-    load = {m.id: 0 for m in members}
+    # Step 3: for each occurrence, pick the free member who has done this chore least.
+    load = {m.id: 0 for m in members}          # total points per member
+    times_done = {}                             # (member id, task id) -> how many times so far
     slots = []
     for slot_start, task in occurrences:
         slot_end = slot_start + timedelta(days=task.every_n_days)
         free = [m for m in members if is_available(m.id, slot_start, slot_end, unavailability)]
         if not free:
             continue  # nobody can do it, so leave this slot out
-        chosen = min(free, key=lambda m: (load[m.id], m.id))  # lowest load, then lowest id
+        chosen = min(free, key=lambda m: (
+            times_done.get((m.id, task.id), 0),  # 1st: fewest turns at this chore
+            load[m.id],                          # 2nd: fewest total points
+            m.id,                                # 3rd: lowest id
+        ))
         load[chosen.id] += task.weight
+        times_done[(chosen.id, task.id)] = times_done.get((chosen.id, task.id), 0) + 1
         slots.append(Slot(task_id=task.id, member_id=chosen.id, start=slot_start, end=slot_end))
     return slots

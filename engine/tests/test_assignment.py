@@ -26,13 +26,21 @@ class TestAssign(unittest.TestCase):
             (START + 6 * DAY, START + 9 * DAY),
         ])
 
-    def test_lowest_load_gets_the_slot(self):
+    def test_lowest_load_breaks_a_tie_in_turns(self):
         mop = Task(id=1, name="sweep and mop", weight=3, every_n_days=7)
         bins = Task(id=2, name="bins", weight=1, every_n_days=7)
         slots = assign([ALICE, BOB], [mop, bins], [], START, weeks=2)
-        # week 1: mop -> alice (tie, lower id), bins -> bob.     loads: alice 3, bob 1
-        # week 2: mop -> bob (lower load), bins -> alice.        loads: alice 4, bob 4
+        # week 1: mop -> alice (all tied, lower id); bins -> bob (no turns yet, fewer points)
+        # week 2: mop -> bob (hasn't mopped); bins -> alice (hasn't done bins)
         self.assertEqual(who(slots), [1, 2, 2, 1])
+
+    def test_each_chore_type_is_shared(self):
+        mop = Task(id=1, name="sweep and mop", weight=3, every_n_days=7)
+        bins = Task(id=2, name="bins", weight=1, every_n_days=3)
+        slots = assign([ALICE, BOB], [mop, bins], [], START, weeks=2)
+        # in time order: mop, bins (day 0), bins (3), bins (6), mop (7), bins (9), bins (12)
+        self.assertEqual(who(slots), [1, 2, 1, 2, 2, 1, 1])
+        # both mop once; bins split 3/2; points alice 6, bob 5
 
     def test_tie_goes_to_lowest_id(self):
         task = Task(id=1, name="bins", weight=1, every_n_days=7)
