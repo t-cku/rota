@@ -117,3 +117,11 @@ class SlotOut(BaseModel):
 
 class SwapIn(BaseModel):
     to_member: int  # id of the member who will do the chore instead
+
+
+class ScoreOut(BaseModel):
+    member_id: int
+    member_name: str
+    points_assigned: int
+    points_done: int
+    chores: dict[str, int]  # chore name -> how many times

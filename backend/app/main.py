@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from engine import models
 from engine.assignment import assign
+from engine.fairness import scoreboard
 
 from .db import Base, engine, get_db
 from .schemas import (
@@ -15,6 +16,7 @@ from .schemas import (
     HouseholdIn,
     HouseholdOut,
     MemberOut,
+    ScoreOut,
     SlotOut,
     SwapIn,
     TaskOut,
@@ -223,3 +225,26 @@ def swap_slot(slot_id: int, body: SwapIn, db: Session = Depends(get_db)):
     slot.swapped = True  # only this one chore; generate won't undo it
     db.commit()
     return slot_out(slot, household)
+
+
+@app.get("/households/{household_id}/fairness", response_model=list[ScoreOut])
+def fairness(household_id: int, db: Session = Depends(get_db)):
+    """Scoreboard: points assigned, points done, and chore counts per member."""
+    household = get_household(db, household_id)
+
+    # 1. Load: database rows -> engine objects
+    members = [models.Member(id=m.id, name=m.name) for m in household.members]
+    tasks = [
+        models.Task(id=t.id, name=t.name, weight=t.weight, every_n_days=t.every_n_days)
+        for t in household.tasks
+    ]
+    slots = [
+        models.Slot(
+            task_id=s.task_id, member_id=s.member_id, start=from_db(s.start), end=from_db(s.end),
+            status=models.SlotStatus(s.status),
+        )
+        for s in household_slots(db, household)
+    ]
+
+    # 2. Engine: add it all up
+    return [ScoreOut(**vars(score)) for score in scoreboard(members, tasks, slots)]
