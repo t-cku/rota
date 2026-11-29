@@ -112,6 +112,7 @@ class SlotOut(BaseModel):
     start: datetime
     end: datetime
     status: str
+    swapped: bool
 
 
 class SwapIn(BaseModel):

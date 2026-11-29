@@ -29,6 +29,7 @@ def test_generate_two_weeks(client, household):
     assert slots[0] == {
         "id": 1, "task_id": 1, "task_name": "sweep and mop", "member_id": 1, "member_name": "alice",
         "start": "2026-11-01T00:00:00Z", "end": "2026-11-08T00:00:00Z", "status": "pending",
+        "swapped": False,
     }
     assert client.get("/households/1/rota").json() == slots
 

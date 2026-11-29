@@ -129,6 +129,7 @@ def slot_out(slot, household):
         start=from_db(slot.start),
         end=from_db(slot.end),
         status=slot.status,
+        swapped=slot.swapped,
     )
 
 
@@ -140,7 +141,7 @@ def generate(
     now: datetime = Depends(get_now),
 ):
     """Make the rota from ROTA_START for `weeks` weeks.
-    - Slots that have started, or are done, are kept exactly as they are.
+    - Slots that have started, are done, or were swapped are kept exactly as they are.
     - Future pending slots are replaced by a fresh rota (e.g. to respect a new holiday).
     - Any gaps (no slot yet for that chore at that time) are filled, past or future."""
     household = get_household(db, household_id)
@@ -161,10 +162,10 @@ def generate(
     # 2. Engine: the fair rota for the whole period
     new_slots = assign(members, tasks, away, ROTA_START, body.weeks)
 
-    # 3. Save: keep the past and anything done; replace future pending slots; fill gaps
+    # 3. Save: keep the past, anything done and agreed swaps; replace the rest of the future; fill gaps
     kept = set()
     for slot in household_slots(db, household):
-        if from_db(slot.start) >= now and slot.status == "pending":
+        if from_db(slot.start) >= now and slot.status == "pending" and not slot.swapped:
             db.delete(slot)
         else:
             kept.add((slot.task_id, from_db(slot.start)))
@@ -219,5 +220,6 @@ def swap_slot(slot_id: int, body: SwapIn, db: Session = Depends(get_db)):
     if any(u.start < slot.end and slot.start < u.end for u in away):  # same overlap rule as the engine
         raise HTTPException(status_code=409, detail=f"{name} is unavailable during this slot")
     slot.member_id = body.to_member
+    slot.swapped = True  # only this one chore; generate won't undo it
     db.commit()
     return slot_out(slot, household)

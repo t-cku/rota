@@ -42,6 +42,7 @@ class SlotRow(Base):
     start: Mapped[datetime] = mapped_column(DateTime)
     end: Mapped[datetime] = mapped_column(DateTime)
     status: Mapped[str] = mapped_column(String, default="pending")
+    swapped: Mapped[bool] = mapped_column(default=False)  # agreed swap: generate leaves it alone
 
 
 class UnavailabilityRow(Base):

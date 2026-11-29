@@ -62,3 +62,16 @@ def test_swap_to_unavailable_member_is_409(client, rota):
     response = client.post("/slots/1/swap", json={"to_member": 2})  # Nov 1-8 overlaps Bob's day away
     assert response.status_code == 409
     assert "bob is unavailable" in response.text
+
+
+def test_generate_again_keeps_an_agreed_swap(client, rota):
+    # slot 5 = mop, Nov 8-15. On Nov 2 its owner swaps just that one chore.
+    set_now("2026-11-02T00:00:00")
+    owner = client.get("/households/1/rota").json()[4]
+    other = 1 if owner["member_id"] == 2 else 2
+    client.post("/slots/5/swap", json={"to_member": other})
+
+    second = client.post("/households/1/generate", json={"weeks": 2}).json()
+    swapped = [s for s in second if s["id"] == 5]
+    assert swapped and swapped[0]["member_id"] == other and swapped[0]["swapped"] is True
+    assert len(second) == len(rota)  # no duplicate mop slot for Nov 8
