@@ -20,3 +20,6 @@ dist/
 
 # Local SQLite database
 rota.db
+
+# Private notes (decisions log)
+notes/
