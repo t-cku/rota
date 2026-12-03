@@ -11,7 +11,7 @@ export function HouseholdScreen({ household }: { household: Household }) {
   const [scores, setScores] = useState<Score[] | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [now, setNow] = useState(() => new Date())
-  const [version] = useState(0) // bumped in the next step to reload after a change
+  const [version, setVersion] = useState(0) // bump to load the rota again after a change
 
   // Keep the clock (and what counts as "now") up to date.
   useEffect(() => {
@@ -34,6 +34,8 @@ export function HouseholdScreen({ household }: { household: Household }) {
       current = false
     }
   }, [household.id, version])
+
+  const reload = () => setVersion((v) => v + 1)
 
   return (
     <div className="page">
@@ -59,7 +61,7 @@ export function HouseholdScreen({ household }: { household: Household }) {
       {slots && scores && (
         <div className="layout">
           <div className="layout__side">
-            <NowBoard household={household} slots={slots} now={now} />
+            <NowBoard household={household} slots={slots} now={now} onChange={reload} />
             <ShareOfWork household={household} scores={scores} />
           </div>
           <div className="layout__main">
@@ -71,7 +73,7 @@ export function HouseholdScreen({ household }: { household: Household }) {
   )
 }
 
-function NowBoard({ household, slots, now }: { household: Household; slots: Slot[]; now: Date }) {
+function NowBoard({ household, slots, now, onChange }: { household: Household; slots: Slot[]; now: Date; onChange: () => void }) {
   const items = nowBoard(slots, now)
   return (
     <section className="board" aria-labelledby="now-heading">
@@ -81,30 +83,116 @@ function NowBoard({ household, slots, now }: { household: Household; slots: Slot
       </div>
       {items.length === 0 && <p className="board__empty">Nothing due right now. Enjoy it.</p>}
       <ul className="board__list">
-        {items.map(({ slot, late }) => {
-          const left = daysLeft(slot, now)
-          return (
-            <li key={slot.id} className="board__row">
-              <div className="board__line">
-                <span className="code code--light">{choreCode(slot.task_name)}</span>
-                <span className="board__chore">{slot.task_name}</span>
-                <span className={late ? 'board__due board__due--late' : 'board__due'}>
-                  {late ? `Late · ${formatDay(lastDay(slot))}` : `by ${formatDay(lastDay(slot))}`}
-                </span>
-              </div>
-              <div className="board__line">
-                <span className="board__who">
-                  <MemberDot members={household.members} memberId={slot.member_id} />
-                  {slot.member_name}
-                  {slot.swapped && <span className="tag">Swapped</span>}
-                </span>
-                {!late && <span className="board__left">{left === 0 ? 'last day' : `${left} ${left === 1 ? 'day' : 'days'} left`}</span>}
-              </div>
-            </li>
-          )
-        })}
+        {items.map(({ slot, late }) => (
+          <NowRow key={slot.id} household={household} slot={slot} late={late} now={now} onChange={onChange} />
+        ))}
       </ul>
     </section>
+  )
+}
+
+function NowRow({ household, slot, late, now, onChange }: { household: Household; slot: Slot; late: boolean; now: Date; onChange: () => void }) {
+  const others = household.members.filter((m) => m.id !== slot.member_id)
+  const [swapping, setSwapping] = useState(false)
+  const [toMember, setToMember] = useState(others[0]?.id ?? 0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const left = daysLeft(slot, now)
+  const errorId = `slot-${slot.id}-error`
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+      setSwapping(false)
+      onChange()
+    } catch (e) {
+      // Keep the choice they made, so they can pick someone else and try again.
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li className="board__row">
+      <div className="board__line">
+        <span className="code code--light">{choreCode(slot.task_name)}</span>
+        <span className="board__chore">{slot.task_name}</span>
+        <span className={late ? 'board__due board__due--late' : 'board__due'}>
+          {late ? `Late · ${formatDay(lastDay(slot))}` : `by ${formatDay(lastDay(slot))}`}
+        </span>
+      </div>
+      <div className="board__line">
+        <span className="board__who">
+          <MemberDot members={household.members} memberId={slot.member_id} />
+          {slot.member_name}
+          {slot.swapped && <span className="tag">Swapped</span>}
+        </span>
+        {!late && <span className="board__left">{left === 0 ? 'last day' : `${left} ${left === 1 ? 'day' : 'days'} left`}</span>}
+      </div>
+
+      {!swapping && (
+        <div className="board__actions">
+          <button type="button" className="button button--light" disabled={busy} onClick={() => run(() => api.complete(slot.id))}>
+            <CheckIcon /> Done
+          </button>
+          {others.length > 0 && (
+            <button type="button" className="button button--ghost" disabled={busy} onClick={() => { setSwapping(true); setError(null) }}>
+              Swap
+            </button>
+          )}
+        </div>
+      )}
+
+      {swapping && (
+        <form
+          className="board__swap"
+          onSubmit={(e) => {
+            e.preventDefault()
+            run(() => api.swap(slot.id, toMember))
+          }}
+        >
+          <label className="field">
+            <span className="field__label">Give {slot.task_name.toLowerCase()} to</span>
+            <select
+              className="input input--on-dark"
+              value={toMember}
+              onChange={(e) => setToMember(Number(e.target.value))}
+              aria-invalid={!!error}
+              aria-describedby={error ? errorId : undefined}
+            >
+              {others.map((m) => (
+                <option key={m.id} value={m.id}>{m.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="board__actions">
+            <button type="submit" className="button button--light" disabled={busy}>
+              {busy ? 'Swapping…' : 'Swap'}
+            </button>
+            <button type="button" className="button button--ghost" onClick={() => { setSwapping(false); setError(null) }}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {error && (
+        <div className="board__error">
+          <ErrorText id={errorId}>{error}</ErrorText>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M3 8.5l3.2 3L13 4.5" />
+    </svg>
   )
 }
 

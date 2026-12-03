@@ -658,3 +658,49 @@ select {
 .share__score {
   text-align: right;
 }
+
+/* ---------- Now board actions ---------- */
+
+.board__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.board__actions .button {
+  flex: 1;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  font-size: 15px;
+}
+
+.button--light {
+  background: var(--ground);
+  color: var(--ink);
+  border-color: var(--ground);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--ground);
+  border-color: var(--ground);
+}
+
+.board__swap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.board__swap .field__label {
+  color: #c9c7bf;
+}
+
+.input--on-dark {
+  border-color: var(--ground);
+  color: var(--ink);
+}
+
+.board__error {
+  background: var(--ground);
+  padding: var(--space-2) var(--space-3);
+}
