@@ -58,3 +58,16 @@ def test_names_are_trimmed(client):
     response = client.post("/households", json={**FLAT, "name": " Flat 3 ", "members": [" alice ", "bob"]})
     assert response.json()["name"] == "Flat 3"
     assert response.json()["members"][0]["name"] == "alice"
+
+
+def test_read_household(client):
+    created = client.post("/households", json=FLAT).json()
+    response = client.get("/households/1")
+    assert response.status_code == 200
+    assert response.json() == created
+
+
+def test_read_unknown_household_is_404(client):
+    response = client.get("/households/99")
+    assert response.status_code == 404
+    assert "household 99 not found" in response.text

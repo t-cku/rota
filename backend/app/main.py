@@ -91,6 +91,12 @@ def create_household(body: HouseholdIn, db: Session = Depends(get_db)):
     return household_out(household)
 
 
+@app.get("/households/{household_id}", response_model=HouseholdOut)
+def read_household(household_id: int, db: Session = Depends(get_db)):
+    """One household with its members and tasks, so the shared link can reload it."""
+    return household_out(get_household(db, household_id))
+
+
 @app.post(
     "/households/{household_id}/unavailability",
     response_model=UnavailabilityOut,
