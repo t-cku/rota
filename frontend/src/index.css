@@ -704,3 +704,17 @@ select {
   background: var(--ground);
   padding: var(--space-2) var(--space-3);
 }
+
+/* ---------- Away dates ---------- */
+
+.away {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.away__who,
+.away__full {
+  grid-column: 1 / -1;
+}

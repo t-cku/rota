@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, type Household, type Score, type Slot } from './api'
+import { AwayForm } from './AwayForm'
 import { ErrorText } from './ErrorText'
 import { MemberDot } from './MemberDot'
 import { choreCode, memberColour } from './members'
@@ -62,6 +63,7 @@ export function HouseholdScreen({ household }: { household: Household }) {
         <div className="layout">
           <div className="layout__side">
             <NowBoard household={household} slots={slots} now={now} onChange={reload} />
+            <AwayForm household={household} slots={slots} onChange={reload} />
             <ShareOfWork household={household} scores={scores} />
           </div>
           <div className="layout__main">

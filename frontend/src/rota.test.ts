@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Score, Slot } from './api'
-import { daysLeft, formatDay, lastDay, nowBoard, pointsSpread, spread } from './rota'
+import { awayPeriod, daysLeft, formatDay, lastDay, nowBoard, pointsSpread, spread, weeksPlanned } from './rota'
 
 function slot(id: number, start: string, end: string, status: Slot['status'] = 'pending'): Slot {
   return {
@@ -51,5 +51,26 @@ describe('spread', () => {
 
   it('works for points too', () => {
     expect(pointsSpread(scores)).toBe(1)
+  })
+})
+
+describe('weeksPlanned', () => {
+  it('covers the week of the last slot', () => {
+    expect(weeksPlanned([slot(1, '2026-11-01', '2026-11-08')])).toBe(1)
+    expect(weeksPlanned([slot(1, '2026-11-01', '2026-11-08'), slot(2, '2026-12-26', '2026-12-28')])).toBe(8)
+  })
+
+  it('defaults to 8 weeks for an empty rota', () => {
+    expect(weeksPlanned([])).toBe(8)
+  })
+})
+
+describe('awayPeriod', () => {
+  it('includes the whole last day', () => {
+    expect(awayPeriod('2026-12-10', '2026-12-13')).toEqual({ start: '2026-12-10T00:00:00Z', end: '2026-12-14T00:00:00Z' })
+  })
+
+  it('handles a single day and a month change', () => {
+    expect(awayPeriod('2026-11-30', '2026-11-30')).toEqual({ start: '2026-11-30T00:00:00Z', end: '2026-12-01T00:00:00Z' })
   })
 })

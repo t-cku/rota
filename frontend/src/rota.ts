@@ -51,3 +51,22 @@ export function pointsSpread(scores: Score[]): number {
   const points = scores.map((s) => s.points_assigned)
   return points.length ? Math.max(...points) - Math.min(...points) : 0
 }
+
+/** Rotas start here. */
+export const ROTA_START = Date.parse('2026-11-01T00:00:00Z')
+const WEEK = 7 * 86_400_000
+
+/** How many weeks the current rota covers, so generating again plans the same period.
+ *  The engine makes slots that start before start + weeks, so: weeks = (last start's week) + 1. */
+export function weeksPlanned(slots: Slot[]): number {
+  if (!slots.length) return 8
+  const lastStart = Math.max(...slots.map((s) => Date.parse(s.start)))
+  return Math.min(52, Math.max(1, Math.floor((lastStart - ROTA_START) / WEEK) + 1))
+}
+
+/** Turn an inclusive pair of calendar days ("2026-12-10", "2026-12-13") into the UTC period
+ *  the backend wants: from the start of the first day to the start of the day after the last. */
+export function awayPeriod(from: string, to: string): { start: string; end: string } {
+  const end = new Date(Date.parse(`${to}T00:00:00Z`) + 86_400_000)
+  return { start: `${from}T00:00:00Z`, end: end.toISOString().replace('.000Z', 'Z') }
+}
