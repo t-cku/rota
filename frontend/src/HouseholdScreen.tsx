@@ -3,6 +3,7 @@ import { api, ApiError, type Household, type Score, type Slot } from './api'
 import { AwayForm } from './AwayForm'
 import { ErrorText } from './ErrorText'
 import { MemberDot } from './MemberDot'
+import { WhyPanel } from './WhyPanel'
 import { choreCode, memberColour } from './members'
 import { daysLeft, formatDay, formatTime, lastDay, nowBoard, pointsSpread, spread } from './rota'
 
@@ -96,6 +97,7 @@ function NowBoard({ household, slots, now, onChange }: { household: Household; s
 function NowRow({ household, slot, late, now, onChange }: { household: Household; slot: Slot; late: boolean; now: Date; onChange: () => void }) {
   const others = household.members.filter((m) => m.id !== slot.member_id)
   const [swapping, setSwapping] = useState(false)
+  const [showWhy, setShowWhy] = useState(false)
   const [toMember, setToMember] = useState(others[0]?.id ?? 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -134,6 +136,11 @@ function NowRow({ household, slot, late, now, onChange }: { household: Household
         </span>
         {!late && <span className="board__left">{left === 0 ? 'last day' : `${left} ${left === 1 ? 'day' : 'days'} left`}</span>}
       </div>
+
+      <button type="button" className="board__why" onClick={() => setShowWhy(true)}>
+        Why {slot.member_name}?
+      </button>
+      {showWhy && <WhyPanel household={household} slotId={slot.id} onClose={() => setShowWhy(false)} />}
 
       {!swapping && (
         <div className="board__actions">
