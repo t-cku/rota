@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, type Household } from './api'
 import { ErrorText } from './ErrorText'
+import { HouseholdScreen } from './HouseholdScreen'
 import { Setup } from './Setup'
 
 /** The household id from the shared link (?h=1), or null on a fresh visit. */
@@ -52,15 +53,5 @@ export default function App() {
     )
   }
 
-  return (
-    <div className="page">
-      <header className="masthead">
-        <div className="masthead__title">
-          <span className="label">Rota</span>
-          <h1>{household.name}</h1>
-          <span className="masthead__people">{household.members.map((m) => m.name).join(' · ')}</span>
-        </div>
-      </header>
-    </div>
-  )
+  return <HouseholdScreen household={household} />
 }

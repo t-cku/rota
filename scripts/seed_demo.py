@@ -59,14 +59,21 @@ def main():
             if s is not late_kitchen:
                 check(api.post(f"/slots/{s['id']}/complete"))
 
-        # One agreed swap: the next Bathroom turn goes to someone else who is free.
-        upcoming = [s for s in rota if s["start"] > iso(now) and s["task_name"] == "Bathroom"]
-        if upcoming:
-            slot = upcoming[0]
-            for name, mid in members.items():
-                if mid != slot["member_id"] and api.post(f"/slots/{slot['id']}/swap", json={"to_member": mid}).status_code == 200:
-                    print(f"Swapped Bathroom on {slot['start'][:10]} from {slot['member_name']} to {name}")
+        # One agreed swap that keeps things fair: an upcoming turn moves from someone
+        # who is ahead on that chore to someone who is behind on it and is free.
+        turns = {score["member_name"]: score["chores"] for score in check(api.get(f"/households/{hid}/fairness"))}
+        for slot in (s for s in rota if s["start"] > iso(now)):
+            chore, giver = slot["task_name"], slot["member_name"]
+            behind = sorted((name for name in members if turns[name][chore] < turns[giver][chore]),
+                            key=lambda name: turns[name][chore])
+            done = False
+            for name in behind:
+                if api.post(f"/slots/{slot['id']}/swap", json={"to_member": members[name]}).status_code == 200:
+                    print(f"Swapped {chore} on {slot['start'][:10]} from {giver} to {name}")
+                    done = True
                     break
+            if done:
+                break
 
     print(f"Created '{SUITE['name']}' as household {hid}. Open the app with ?h={hid}")
 

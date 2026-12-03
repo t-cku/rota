@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import type { Score, Slot } from './api'
+import { daysLeft, formatDay, lastDay, nowBoard, pointsSpread, spread } from './rota'
+
+function slot(id: number, start: string, end: string, status: Slot['status'] = 'pending'): Slot {
+  return {
+    id, task_id: 1, task_name: 'Bins', member_id: 1, member_name: 'Maya',
+    start: `${start}T00:00:00Z`, end: `${end}T00:00:00Z`, status, swapped: false,
+  }
+}
+
+const NOW = new Date('2026-12-03T14:00:00Z')
+
+describe('dates', () => {
+  it('formats a UTC day', () => {
+    expect(formatDay(NOW)).toBe('Thu 3 Dec')
+  })
+
+  it('treats the end as exclusive: due by the day before', () => {
+    expect(formatDay(lastDay(slot(1, '2026-11-29', '2026-12-06')))).toBe('Sat 5 Dec')
+  })
+
+  it('counts whole days left', () => {
+    expect(daysLeft(slot(1, '2026-11-29', '2026-12-06'), NOW)).toBe(2)
+    expect(daysLeft(slot(1, '2026-12-03', '2026-12-04'), NOW)).toBe(0)
+  })
+})
+
+describe('nowBoard', () => {
+  it('shows started pending chores and late ones, soonest due first', () => {
+    const slots = [
+      slot(1, '2026-11-29', '2026-12-06'), // current
+      slot(2, '2026-11-28', '2026-12-01'), // late
+      slot(3, '2026-12-01', '2026-12-04', 'done'), // done: hidden
+      slot(4, '2026-12-05', '2026-12-07'), // not started: hidden
+    ]
+    expect(nowBoard(slots, NOW).map((i) => [i.slot.id, i.late])).toEqual([[2, true], [1, false]])
+  })
+})
+
+describe('spread', () => {
+  const scores: Score[] = [
+    { member_id: 1, member_name: 'Maya', points_assigned: 16, points_done: 13, chores: { Bins: 5, Kitchen: 3 } },
+    { member_id: 2, member_name: 'Jordan', points_assigned: 17, points_done: 15, chores: { Bins: 4, Kitchen: 3 } },
+  ]
+
+  it('is the gap between most and fewest turns at one chore', () => {
+    expect(spread(scores, 'Bins')).toBe(1)
+    expect(spread(scores, 'Kitchen')).toBe(0)
+  })
+
+  it('works for points too', () => {
+    expect(pointsSpread(scores)).toBe(1)
+  })
+})
