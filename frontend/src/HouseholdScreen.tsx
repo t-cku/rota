@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError, type Household, type Score, type Slot } from './api'
 import { AwayForm } from './AwayForm'
 import { ErrorText } from './ErrorText'
+import { Lines } from './Lines'
 import { MemberDot } from './MemberDot'
 import { WhyPanel } from './WhyPanel'
 import { choreCode, memberColour } from './members'
@@ -69,6 +70,7 @@ export function HouseholdScreen({ household }: { household: Household }) {
           </div>
           <div className="layout__main">
             <TurnsTable household={household} scores={scores} />
+            <Lines household={household} slots={slots} now={now} />
           </div>
         </div>
       )}
