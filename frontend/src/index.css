@@ -212,6 +212,7 @@ select {
 
 .section-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-3);
@@ -437,10 +438,26 @@ select {
   gap: var(--space-7);
 }
 
+/* On a phone: one column, in the order people need it.
+   What's due, then the proof it's fair, then the rest. */
 @media (max-width: 760px) {
-  .layout__side {
-    max-width: none;
+  .layout {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-6);
   }
+
+  .layout__side,
+  .layout__main {
+    display: contents;
+  }
+
+  .board { order: 1; }
+  [aria-labelledby='turns-heading'] { order: 2; }
+  [aria-labelledby='share-heading'] { order: 3; }
+  [aria-labelledby='away-heading'] { order: 4; }
+  [aria-labelledby='lines-heading'] { order: 5; }
 }
 
 .panel {
@@ -737,6 +754,7 @@ select {
 
 .why {
   width: min(520px, 100vw);
+  max-width: 100vw; /* browsers cap dialogs a little narrower by default */
   max-height: 100dvh;
   height: 100dvh;
   margin: 0 0 0 auto;
@@ -1062,4 +1080,47 @@ select {
 
 .legend__dot--open {
   border: 1px dashed var(--muted);
+}
+
+/* ---------- Phone: fit the turns table ---------- */
+
+@media (max-width: 480px) {
+  .turns {
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  .turns th,
+  .turns td {
+    padding-left: 6px;
+  }
+
+  .turns thead th {
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+
+  .line__track {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .line__track::before {
+    left: 17px;
+    right: 17px;
+  }
+
+  .stop {
+    width: 34px;
+  }
+
+  /* Too tight for every date: keep only today's turn dated. */
+  .stop__date {
+    visibility: hidden;
+  }
+
+  .stop--now .stop__date {
+    visibility: visible;
+    font-size: 10px;
+  }
 }
