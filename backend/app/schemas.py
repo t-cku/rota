@@ -125,3 +125,19 @@ class ScoreOut(BaseModel):
     points_assigned: int
     points_done: int
     chores: dict[str, int]  # chore name -> how many times
+
+
+class CandidateOut(BaseModel):
+    member_id: int
+    member_name: str
+    available: bool  # False if away during the slot
+    turns: int       # times they had this chore before this slot
+    points: int      # total points before this slot
+
+
+class ExplanationOut(BaseModel):
+    slot: SlotOut
+    weight: int                    # points this chore is worth
+    decided_by: str                # only_one_free | fewest_turns | lowest_points | lowest_id | nobody_free
+    picked_member_id: int | None   # who the fair rule picks (differs from slot.member_id after a swap)
+    candidates: list[CandidateOut]

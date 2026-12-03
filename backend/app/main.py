@@ -8,10 +8,13 @@ from sqlalchemy.orm import Session
 
 from engine import models
 from engine.assignment import assign
+from engine.explain import explain
 from engine.fairness import scoreboard
 
 from .db import Base, engine, get_db
 from .schemas import (
+    CandidateOut,
+    ExplanationOut,
     GenerateIn,
     HouseholdIn,
     HouseholdOut,
@@ -231,6 +234,43 @@ def swap_slot(slot_id: int, body: SwapIn, db: Session = Depends(get_db)):
     slot.swapped = True  # only this one chore; generate won't undo it
     db.commit()
     return slot_out(slot, household)
+
+
+@app.get("/slots/{slot_id}/explain", response_model=ExplanationOut)
+def explain_slot(slot_id: int, db: Session = Depends(get_db)):
+    """Why me? How the fair rule decides who gets this slot."""
+    slot, household = get_slot(db, slot_id)
+
+    # 1. Load: database rows -> engine objects
+    members = [models.Member(id=m.id, name=m.name) for m in household.members]
+    tasks = [
+        models.Task(id=t.id, name=t.name, weight=t.weight, every_n_days=t.every_n_days)
+        for t in household.tasks
+    ]
+    member_ids = [m.id for m in household.members]
+    away_rows = db.scalars(select(UnavailabilityRow).where(UnavailabilityRow.member_id.in_(member_ids)))
+    away = [
+        models.Unavailability(member_id=u.member_id, start=from_db(u.start), end=from_db(u.end))
+        for u in away_rows
+    ]
+    slots = [
+        models.Slot(task_id=s.task_id, member_id=s.member_id, start=from_db(s.start), end=from_db(s.end))
+        for s in household_slots(db, household)
+    ]
+    this = models.Slot(task_id=slot.task_id, member_id=slot.member_id, start=from_db(slot.start), end=from_db(slot.end))
+
+    # 2. Engine: apply the rule to this slot
+    result = explain(members, tasks, away, slots, this)
+
+    # 3. Reply
+    weight = next(t.weight for t in household.tasks if t.id == slot.task_id)
+    return ExplanationOut(
+        slot=slot_out(slot, household),
+        weight=weight,
+        decided_by=result.decided_by,
+        picked_member_id=result.picked_member_id,
+        candidates=[CandidateOut(**vars(c)) for c in result.candidates],
+    )
 
 
 @app.get("/households/{household_id}/fairness", response_model=list[ScoreOut])

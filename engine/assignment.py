@@ -23,6 +23,16 @@ def is_available(member_id, slot_start, slot_end, unavailability):
     return True
 
 
+def rank(member_id, task_id, times_done, load):
+    """The fair rule as a sort key: the member with the smallest key gets the slot.
+    Shared by assign() and explain(), so the two can never disagree."""
+    return (
+        times_done.get((member_id, task_id), 0),  # 1st: fewest turns at this chore
+        load[member_id],                          # 2nd: fewest total points
+        member_id,                                # 3rd: lowest id
+    )
+
+
 def assign(members, tasks, unavailability, start, weeks):
     """Build the rota: a list of Slots covering `weeks` weeks from `start`."""
     if weeks < 1:
@@ -51,11 +61,7 @@ def assign(members, tasks, unavailability, start, weeks):
         free = [m for m in members if is_available(m.id, slot_start, slot_end, unavailability)]
         if not free:
             continue  # nobody can do it, so leave this slot out
-        chosen = min(free, key=lambda m: (
-            times_done.get((m.id, task.id), 0),  # 1st: fewest turns at this chore
-            load[m.id],                          # 2nd: fewest total points
-            m.id,                                # 3rd: lowest id
-        ))
+        chosen = min(free, key=lambda m: rank(m.id, task.id, times_done, load))
         load[chosen.id] += task.weight
         times_done[(chosen.id, task.id)] = times_done.get((chosen.id, task.id), 0) + 1
         slots.append(Slot(task_id=task.id, member_id=chosen.id, start=slot_start, end=slot_end))
