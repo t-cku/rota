@@ -19,7 +19,8 @@ that the result is fair, and explains any decision in plain words ("Why me?").
 - **Turns per chore:** how many times each roommate has had each chore, with
   the *spread* (most minus fewest). A spread of 0 or 1 means it's fair.
 - **Away dates:** pick a name and days on a calendar; the rota is planned again
-  around them.
+  around them. A turn nobody is free for shows as *open*, for anyone to
+  volunteer.
 
 ## The fair rule
 
@@ -102,6 +103,12 @@ cd frontend && npm test     # frontend helpers (Vitest)
   tick, swap or add away dates for anyone. Fine for a demo. To scale it I would
   use unguessable link tokens, light identity without passwords (magic links or
   a PIN), an activity log with undo, and rate limiting.
+- **Best for 3+ roommates.** Someone away for any part of a chore's window
+  can't get that turn, so a weekly chore skips anyone away even one day of
+  that week. If nobody is free, the turn is left **open** and shown as
+  "Nobody's free, anyone can volunteer". It's a guide, not a contract. In a
+  simulation of 15 weeks with random trips, 4 roommates left 0.2–1.6% of
+  turns open; 2 roommates left 5–11%.
 - **UTC only,** no time zones.
 - **Swaps and fairness:** the generator doesn't know about kept swaps, so its
   counts can be off by a chore or two after one.

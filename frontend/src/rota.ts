@@ -1,5 +1,5 @@
 // Small pure helpers for showing the rota. All times are UTC.
-import type { Score, Slot } from './api'
+import type { Score, Slot, Task } from './api'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -69,4 +69,28 @@ export function weeksPlanned(slots: Slot[]): number {
 export function awayPeriod(from: string, to: string): { start: string; end: string } {
   const end = new Date(Date.parse(`${to}T00:00:00Z`) + 86_400_000)
   return { start: `${from}T00:00:00Z`, end: end.toISOString().replace('.000Z', 'Z') }
+}
+
+/** A chore turn the engine left out because nobody was free. */
+export type Gap = { task_id: number; task_name: string; start: string; end: string }
+
+/** Every turn the rota should have (each chore every N days from ROTA_START, for `weeks`)
+ *  that has no slot: nobody was free, so anyone can volunteer. Same dates as the engine makes. */
+export function findGaps(tasks: Task[], slots: Slot[], weeks: number): Gap[] {
+  const have = new Set(slots.map((s) => `${s.task_id}@${Date.parse(s.start)}`))
+  const windowEnd = ROTA_START + weeks * WEEK
+  const gaps: Gap[] = []
+  for (const task of tasks) {
+    const every = task.every_n_days * 86_400_000
+    for (let t = ROTA_START; t < windowEnd; t += every) {
+      if (!have.has(`${task.id}@${t}`)) {
+        gaps.push({ task_id: task.id, task_name: task.name, start: iso(t), end: iso(t + every) })
+      }
+    }
+  }
+  return gaps.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.task_id - b.task_id)
+}
+
+function iso(t: number): string {
+  return new Date(t).toISOString().replace('.000Z', 'Z')
 }

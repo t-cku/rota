@@ -1,11 +1,12 @@
 import type { Household, Slot } from './api'
 import { choreCode, initial, memberColour } from './members'
-import { formatShortDay } from './rota'
+import { formatShortDay, type Gap } from './rota'
 
-type Kind = 'done' | 'skipped' | 'late' | 'now' | 'next'
+type Kind = 'done' | 'skipped' | 'late' | 'now' | 'next' | 'open'
+type Turn = { key: string; start: string; end: string; slot: Slot | null }
 
 /** For each chore, a line of stops: who had each turn, in order. The last 6, the current one and the next 3. */
-export function Lines({ household, slots, now }: { household: Household; slots: Slot[]; now: Date }) {
+export function Lines({ household, slots, gaps, now }: { household: Household; slots: Slot[]; gaps: Gap[]; now: Date }) {
   const t = now.getTime()
   return (
     <section className="panel" aria-labelledby="lines-heading">
@@ -14,7 +15,10 @@ export function Lines({ household, slots, now }: { household: Household; slots: 
         <span className="mono muted small">oldest → newest</span>
       </div>
       {household.tasks.map((task) => {
-        const turns = slots.filter((s) => s.task_id === task.id)
+        const turns: Turn[] = [
+          ...slots.filter((s) => s.task_id === task.id).map((s) => ({ key: `s${s.id}`, start: s.start, end: s.end, slot: s })),
+          ...gaps.filter((g) => g.task_id === task.id).map((g) => ({ key: `g${g.start}`, start: g.start, end: g.end, slot: null })),
+        ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
         const current = turns.findIndex((s) => Date.parse(s.start) <= t && t < Date.parse(s.end))
         const pivot = current === -1 ? turns.findIndex((s) => Date.parse(s.start) > t) : current
         const at = pivot === -1 ? turns.length : pivot
@@ -30,13 +34,24 @@ export function Lines({ household, slots, now }: { household: Household; slots: 
             </div>
             <div className="line__track-wrap">
               <ol className="line__track" aria-label={`${task.name} turns`}>
-                {shown.map((s) => {
+                {shown.map((turn) => {
+                  const day = formatShortDay(new Date(turn.start))
+                  const s = turn.slot
+                  if (!s) {
+                    return (
+                      <li key={turn.key} className="stop stop--open">
+                        <span className="stop__tag mono" aria-hidden="true">OPEN</span>
+                        <span className="stop__dot" aria-hidden="true">–</span>
+                        <span className="stop__date mono">{day}</span>
+                        <span className="visually-hidden">{`${day}: nobody was free, anyone can volunteer`}</span>
+                      </li>
+                    )
+                  }
                   const kind = kindOf(s, t)
                   const index = household.members.findIndex((m) => m.id === s.member_id)
                   const colour = memberColour(index)
-                  const day = formatShortDay(new Date(s.start))
                   return (
-                    <li key={s.id} className={`stop stop--${kind}`}>
+                    <li key={turn.key} className={`stop stop--${kind}`}>
                       <span className="stop__tag mono" aria-hidden="true">{kind === 'now' ? 'NOW' : kind === 'skipped' ? 'SKIP' : kind === 'late' ? 'LATE' : ''}</span>
                       <span
                         className="stop__dot"
@@ -60,6 +75,7 @@ export function Lines({ household, slots, now }: { household: Household; slots: 
         <span><i className="legend__dot legend__dot--now" /> now</span>
         <span><i className="legend__dot legend__dot--next" /> planned</span>
         <span><i className="legend__dot legend__dot--skipped" /> skipped</span>
+        <span><i className="legend__dot legend__dot--open" /> open: nobody free</span>
       </p>
     </section>
   )
@@ -74,5 +90,5 @@ function kindOf(s: Slot, t: number): Kind {
 }
 
 function label(kind: Kind): string {
-  return { done: 'done', skipped: 'skipped', late: 'late', now: 'due now', next: 'planned' }[kind]
+  return { done: 'done', skipped: 'skipped', late: 'late', now: 'due now', next: 'planned', open: 'open' }[kind]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Score, Slot } from './api'
-import { awayPeriod, daysLeft, formatDay, lastDay, nowBoard, pointsSpread, spread, weeksPlanned } from './rota'
+import { awayPeriod, daysLeft, findGaps, formatDay, lastDay, nowBoard, pointsSpread, spread, weeksPlanned } from './rota'
 
 function slot(id: number, start: string, end: string, status: Slot['status'] = 'pending'): Slot {
   return {
@@ -72,5 +72,22 @@ describe('awayPeriod', () => {
 
   it('handles a single day and a month change', () => {
     expect(awayPeriod('2026-11-30', '2026-11-30')).toEqual({ start: '2026-11-30T00:00:00Z', end: '2026-12-01T00:00:00Z' })
+  })
+})
+
+describe('findGaps', () => {
+  const bins = { id: 1, name: 'Bins', weight: 1, every_n_days: 3 }
+
+  it('finds turns with no slot (nobody was free)', () => {
+    // 1 week, every 3 days -> 1, 4 and 7 Nov. The 4 Nov turn is missing.
+    const slots = [slot(1, '2026-11-01', '2026-11-04'), slot(2, '2026-11-07', '2026-11-10')]
+    expect(findGaps([bins], slots, 1)).toEqual([
+      { task_id: 1, task_name: 'Bins', start: '2026-11-04T00:00:00Z', end: '2026-11-07T00:00:00Z' },
+    ])
+  })
+
+  it('finds nothing when every turn has someone', () => {
+    const slots = [slot(1, '2026-11-01', '2026-11-04'), slot(2, '2026-11-04', '2026-11-07'), slot(3, '2026-11-07', '2026-11-10')]
+    expect(findGaps([bins], slots, 1)).toEqual([])
   })
 })

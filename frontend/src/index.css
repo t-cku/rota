@@ -1036,3 +1036,30 @@ select {
   background: var(--track);
   border: 1px solid #b8b5aa;
 }
+
+/* ---------- Open turns (nobody free) ---------- */
+
+.code--open {
+  background: transparent;
+  color: var(--ground);
+  border: 1px dashed var(--ground);
+}
+
+.board__open-note {
+  font-size: 14px;
+  color: #c9c7bf;
+}
+
+.stop--open .stop__dot {
+  background: var(--ground);
+  color: var(--muted);
+  border: 1.5px dashed var(--muted);
+}
+
+.stop--open .stop__tag {
+  color: var(--muted);
+}
+
+.legend__dot--open {
+  border: 1px dashed var(--muted);
+}

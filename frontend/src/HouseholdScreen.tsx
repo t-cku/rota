@@ -6,7 +6,7 @@ import { Lines } from './Lines'
 import { MemberDot } from './MemberDot'
 import { WhyPanel } from './WhyPanel'
 import { choreCode, memberColour } from './members'
-import { daysLeft, formatDay, formatTime, lastDay, nowBoard, pointsSpread, spread } from './rota'
+import { daysLeft, findGaps, formatDay, formatTime, lastDay, nowBoard, pointsSpread, spread, weeksPlanned, type Gap } from './rota'
 
 /** The main screen: what's due now, and the proof that it's fair. */
 export function HouseholdScreen({ household }: { household: Household }) {
@@ -39,6 +39,8 @@ export function HouseholdScreen({ household }: { household: Household }) {
   }, [household.id, version])
 
   const reload = () => setVersion((v) => v + 1)
+  // Turns the engine left out because nobody was free: shown, so anyone can volunteer.
+  const gaps = slots ? findGaps(household.tasks, slots, weeksPlanned(slots)) : []
 
   return (
     <div className="page">
@@ -64,13 +66,13 @@ export function HouseholdScreen({ household }: { household: Household }) {
       {slots && scores && (
         <div className="layout">
           <div className="layout__side">
-            <NowBoard household={household} slots={slots} now={now} onChange={reload} />
+            <NowBoard household={household} slots={slots} gaps={gaps} now={now} onChange={reload} />
             <AwayForm household={household} slots={slots} onChange={reload} />
             <ShareOfWork household={household} scores={scores} />
           </div>
           <div className="layout__main">
             <TurnsTable household={household} scores={scores} />
-            <Lines household={household} slots={slots} now={now} />
+            <Lines household={household} slots={slots} gaps={gaps} now={now} />
           </div>
         </div>
       )}
@@ -78,18 +80,30 @@ export function HouseholdScreen({ household }: { household: Household }) {
   )
 }
 
-function NowBoard({ household, slots, now, onChange }: { household: Household; slots: Slot[]; now: Date; onChange: () => void }) {
+function NowBoard({ household, slots, gaps, now, onChange }: { household: Household; slots: Slot[]; gaps: Gap[]; now: Date; onChange: () => void }) {
   const items = nowBoard(slots, now)
+  const t = now.getTime()
+  const open = gaps.filter((g) => Date.parse(g.start) <= t && t < Date.parse(g.end))
   return (
     <section className="board" aria-labelledby="now-heading">
       <div className="board__head">
         <h2 id="now-heading" className="board__title">Now</h2>
         <span className="board__date">{formatDay(now).toUpperCase()}</span>
       </div>
-      {items.length === 0 && <p className="board__empty">Nothing due right now. Enjoy it.</p>}
+      {items.length === 0 && open.length === 0 && <p className="board__empty">Nothing due right now. Enjoy it.</p>}
       <ul className="board__list">
         {items.map(({ slot, late }) => (
           <NowRow key={slot.id} household={household} slot={slot} late={late} now={now} onChange={onChange} />
+        ))}
+        {open.map((g) => (
+          <li key={`${g.task_id}-${g.start}`} className="board__row board__row--open">
+            <div className="board__line">
+              <span className="code code--open">{choreCode(g.task_name)}</span>
+              <span className="board__chore">{g.task_name}</span>
+              <span className="board__due">by {formatDay(new Date(Date.parse(g.end) - 1))}</span>
+            </div>
+            <p className="board__open-note">Nobody’s free for this one. Anyone around can volunteer.</p>
+          </li>
         ))}
       </ul>
     </section>
