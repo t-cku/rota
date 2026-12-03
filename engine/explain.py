@@ -23,7 +23,7 @@ class Explanation:
     candidates: list       # one Candidate per member, in member id order
     decided_by: str        # which rule settled it: "only_one_free", "fewest_turns",
                            # "lowest_points", "lowest_id" or "nobody_free"
-    picked_member_id: int  # who the rule picks (None if nobody is free)
+    picked_member_id: int | None  # who the rule picks (None if nobody is free)
 
 
 def explain(members, tasks, unavailability, slots, slot):
