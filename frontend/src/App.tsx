@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, type Household } from './api'
 import { ErrorText } from './ErrorText'
+import { Setup } from './Setup'
 
 /** The household id from the shared link (?h=1), or null on a fresh visit. */
 function householdIdFromUrl(): number | null {
@@ -10,7 +11,7 @@ function householdIdFromUrl(): number | null {
 }
 
 export default function App() {
-  const [householdId] = useState(householdIdFromUrl)
+  const [householdId, setHouseholdId] = useState(householdIdFromUrl)
   const [household, setHousehold] = useState<Household | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
 
@@ -21,9 +22,14 @@ export default function App() {
 
   if (householdId === null) {
     return (
-      <main className="page">
-        <p className="notice">Setup comes next.</p>
-      </main>
+      <Setup
+        onCreated={(created) => {
+          // Put the id in the address bar: that link is how the household shares the rota.
+          window.history.replaceState(null, '', `?h=${created.id}`)
+          setHousehold(created)
+          setHouseholdId(created.id)
+        }}
+      />
     )
   }
 

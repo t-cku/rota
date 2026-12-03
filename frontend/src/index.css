@@ -156,3 +156,257 @@ select {
   flex: none;
   margin-top: 1px;
 }
+
+/* ---------- Shared pieces ---------- */
+
+.page--narrow {
+  max-width: 640px;
+}
+
+.masthead--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.lede {
+  color: var(--ink-2);
+  max-width: 48ch;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.row--end {
+  align-items: flex-end;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.stack-1 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.stack-2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.section-head h2,
+.setup__section h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.code {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--ink);
+  color: var(--ground);
+  padding: 1px 5px;
+}
+
+.row--end .code {
+  margin-bottom: 14px;
+}
+
+/* ---------- Form controls ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--touch);
+  border: var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  padding: 0 12px;
+}
+
+.input[aria-invalid='true'] {
+  border: 2px solid var(--error-line);
+}
+
+.input--days {
+  width: 72px;
+  text-align: center;
+  padding: 0 6px;
+}
+
+.button {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: var(--border);
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.button--primary {
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+}
+
+.button--dashed {
+  border-style: dashed;
+}
+
+.text-button {
+  align-self: flex-start;
+  min-height: var(--touch);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.icon-button {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.segmented {
+  display: grid;
+  border: var(--border);
+}
+
+.segmented--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.segmented--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.segmented__option {
+  min-height: var(--touch);
+  border: 0;
+  border-left: var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+.segmented__option:first-child {
+  border-left: 0;
+}
+
+.segmented__option[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+/* ---------- Setup ---------- */
+
+.setup {
+  display: flex;
+  flex-direction: column;
+}
+
+.setup__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.setup__section:last-child {
+  border-bottom: 0;
+}
+
+.chore-card {
+  margin: 0;
+  min-width: 0;
+  padding: 14px;
+  border: var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
