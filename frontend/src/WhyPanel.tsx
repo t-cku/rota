@@ -49,9 +49,6 @@ export function WhyPanel({ household, slotId, onClose }: { household: Household;
               </span>
             </p>
             <h2 id="why-title">Why {slot.member_name} got {slot.task_name}</h2>
-            <p className="why__intro">
-              Rota checks the same rules, in the same order, for every chore. It stops at the first rule that picks one person.
-            </p>
           </header>
 
           <ol className="why__steps">

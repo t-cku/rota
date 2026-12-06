@@ -798,10 +798,6 @@ select {
   text-wrap: pretty;
 }
 
-.why__intro {
-  color: var(--ink-2);
-}
-
 .why__steps {
   list-style: none;
   margin: 0;
