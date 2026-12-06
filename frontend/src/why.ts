@@ -70,8 +70,7 @@ export function whyResult(e: Explanation): string {
   if (e.picked_member_id !== e.slot.member_id) {
     return `The rule would pick ${picked} today. ${holder} got it earlier, before later changes such as new away dates.`
   }
-  const n = ORDER.indexOf(e.decided_by as (typeof ORDER)[number])
-  return `${holder} · decided at rule ${n}. Same inputs always give the same rota; no one picked this by hand.`
+  return holder
 }
 
 function upper(c: Candidate | undefined): string {

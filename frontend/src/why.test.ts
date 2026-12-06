@@ -41,8 +41,8 @@ describe('whySteps', () => {
 })
 
 describe('whyResult', () => {
-  it('names the deciding rule', () => {
-    expect(whyResult(bathroom)).toMatch(/^Priya · decided at rule 2\./)
+  it('just names who got it', () => {
+    expect(whyResult(bathroom)).toBe('Priya')
   })
 
   it('explains a swap', () => {
