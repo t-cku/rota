@@ -24,6 +24,7 @@ const NO_ERRORS: SetupErrors = { members: {}, chores: {} }
 /** One-time setup: who lives here and the chores they share. Creates the household, then the rota. */
 export function Setup({ onCreated }: { onCreated: (household: Household) => void }) {
   const [name, setName] = useState('')
+  const [startsOn] = useState(() => formatDay(startOfWeek(new Date()))) // the rota starts this week
   const [members, setMembers] = useState(['', ''])
   const [chores, setChores] = useState<Chore[]>([{ name: '', weight: 1, days: 7 }])
   const [weeks, setWeeks] = useState(8)
@@ -224,7 +225,7 @@ export function Setup({ onCreated }: { onCreated: (household: Household) => void
               ))}
             </select>
           </label>
-          <p className="mono muted small">Starts {formatDay(startOfWeek(new Date()))} · times in UTC</p>
+          <p className="mono muted small">Starts {startsOn} · times in UTC</p>
           {errors.general && <ErrorText>{errors.general}</ErrorText>}
           <button type="submit" className="button button--primary" disabled={saving}>
             {saving ? 'Creating…' : 'Create rota'}

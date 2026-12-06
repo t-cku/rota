@@ -78,10 +78,14 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+// In development Vite forwards /api to the backend. When hosted, VITE_API_HOST is the backend's
+// address (set by render.yaml), e.g. rota-api.onrender.com.
+const API_URL = import.meta.env.VITE_API_HOST ? `https://${import.meta.env.VITE_API_HOST}` : '/api'
+
 async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_URL}${path}`, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -95,6 +99,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
 }
 
 export const api = {
+  health: () => request<unknown>('GET', '/health'),
   household: (id: number) => request<Household>('GET', `/households/${id}`),
   createHousehold: (body: NewHousehold) => request<Household>('POST', '/households', body),
   generate: (id: number, weeks: number) => request<Slot[]>('POST', `/households/${id}/generate`, { weeks }),
@@ -105,4 +110,18 @@ export const api = {
   complete: (slotId: number) => request<Slot>('POST', `/slots/${slotId}/complete`),
   swap: (slotId: number, toMember: number) => request<Slot>('POST', `/slots/${slotId}/swap`, { to_member: toMember }),
   explain: (slotId: number) => request<Explanation>('GET', `/slots/${slotId}/explain`),
+}
+
+/** The free host puts the backend to sleep when nobody uses it; waking takes up to a minute.
+ *  Retry while it can't be reached (or answers 502/503) instead of showing an error straight away. */
+export async function whileWaking<T>(call: () => Promise<T>, tries = 30, waitMs = 3000): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await call()
+    } catch (e) {
+      const waking = e instanceof ApiError && (e.status === 0 || e.status === 502 || e.status === 503)
+      if (!waking || i >= tries) throw e
+      await new Promise((resolve) => setTimeout(resolve, waitMs))
+    }
+  }
 }

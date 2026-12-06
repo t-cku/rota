@@ -88,6 +88,14 @@ npm run dev                             # http://localhost:5173/?h=1
 
 Without `?h=…` the app opens on setup.
 
+### Hosting
+
+`render.yaml` deploys two free Render services: the API (`rota-api`) and the
+frontend as a static site (`rota`). The free API sleeps when idle, so the first
+visit after a quiet spell shows "Waking up the demo server" for up to a minute.
+Its disk is wiped on each deploy and wake-up, and it re-seeds the Suite 4B demo,
+so visitors' clicks don't stick.
+
 ### Tests
 
 ```sh

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -37,6 +38,10 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Rota", lifespan=lifespan)
+
+# When hosted, the frontend lives on another address, so the browser needs our permission to call us.
+# Any site may: there are no logins or cookies to protect, and the API is public anyway.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
 # SQLite has no timezones, so we store plain UTC times and add "UTC" back when reading.

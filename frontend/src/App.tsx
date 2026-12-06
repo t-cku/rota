@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, ApiError, type Household } from './api'
+import { api, ApiError, whileWaking, type Household } from './api'
 import { ErrorText } from './ErrorText'
 import { HouseholdScreen } from './HouseholdScreen'
 import { Setup } from './Setup'
@@ -15,10 +15,18 @@ export default function App() {
   const [householdId, setHouseholdId] = useState(householdIdFromUrl)
   const [household, setHousehold] = useState<Household | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
+  const [slow, setSlow] = useState(false)
 
   useEffect(() => {
-    if (householdId === null) return
-    api.household(householdId).then(setHousehold, setError)
+    if (householdId === null) {
+      api.health().catch(() => {}) // on setup, start waking the server while they type
+      return
+    }
+    const timer = setTimeout(() => setSlow(true), 3000)
+    whileWaking(() => api.household(householdId))
+      .then(setHousehold, setError)
+      .finally(() => clearTimeout(timer))
+    return () => clearTimeout(timer)
   }, [householdId])
 
   if (householdId === null) {
@@ -49,6 +57,11 @@ export default function App() {
     return (
       <main className="page" aria-busy="true">
         <p className="notice label">Loading…</p>
+        {slow && (
+          <p className="notice muted">
+            Waking up the demo server. It sleeps when nobody’s using it, so this can take up to a minute.
+          </p>
+        )}
       </main>
     )
   }

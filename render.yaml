@@ -1,0 +1,30 @@
+# Render Blueprint: two free services from this repo.
+# - rota-api: the FastAPI backend. Free web services sleep when idle; the frontend shows
+#   "Waking up the demo server" meanwhile. The disk is wiped on every deploy and wake-up,
+#   so the start command re-seeds the Suite 4B demo whenever rota.db doesn't exist.
+# - rota: the React frontend as a static site (always on).
+services:
+  - type: web
+    name: rota-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: (test -f rota.db || python3 scripts/seed_demo.py) && uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+
+  - type: web
+    name: rota
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_HOST
+        fromService:
+          type: web
+          name: rota-api
+          property: host
