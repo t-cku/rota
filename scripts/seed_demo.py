@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # so `backend` 
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend.app.main import app  # noqa: E402
+from backend.app.main import app, get_now  # noqa: E402
 
 SUITE = {
     "name": "Suite 4B",
@@ -41,7 +41,10 @@ def main():
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
     with TestClient(app) as api:  # `with` runs startup, which creates the tables
+        # Mid-semester: the household was set up 5 weeks ago, so there is history to be fair about.
+        app.dependency_overrides[get_now] = lambda: now - timedelta(weeks=5)
         household = check(api.post("/households", json=SUITE))
+        app.dependency_overrides.clear()
         hid = household["id"]
         members = {m["name"]: m["id"] for m in household["members"]}
 

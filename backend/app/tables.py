@@ -14,6 +14,7 @@ class HouseholdRow(Base):
     __tablename__ = "households"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String)
+    start: Mapped[datetime] = mapped_column(DateTime)  # the rota's first day (a Sunday, UTC)
     members: Mapped[list["MemberRow"]] = relationship(order_by="MemberRow.id")
     tasks: Mapped[list["TaskRow"]] = relationship(order_by="TaskRow.id")
 

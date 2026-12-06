@@ -112,4 +112,4 @@ cd frontend && npm test     # frontend helpers (Vitest)
 - **UTC only,** no time zones.
 - **Swaps and fairness:** the generator doesn't know about kept swaps, so its
   counts can be off by a chore or two after one.
-- Rotas start on 1 Nov 2026; each rota starts everyone's counts at 0.
+- A rota starts on the Sunday of the week the household was made; everyone's counts start at 0.

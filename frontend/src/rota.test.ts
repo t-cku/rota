@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Score, Slot } from './api'
-import { awayPeriod, daysLeft, findGaps, formatDay, lastDay, nowBoard, pointsSpread, spread, weeksPlanned } from './rota'
+import { awayPeriod, daysLeft, findGaps, formatDay, lastDay, nowBoard, pointsSpread, spread, startOfWeek, weeksPlanned } from './rota'
 
 function slot(id: number, start: string, end: string, status: Slot['status'] = 'pending'): Slot {
   return {
@@ -10,6 +10,7 @@ function slot(id: number, start: string, end: string, status: Slot['status'] = '
 }
 
 const NOW = new Date('2026-12-03T14:00:00Z')
+const START = '2026-11-01T00:00:00Z'
 
 describe('dates', () => {
   it('formats a UTC day', () => {
@@ -54,14 +55,24 @@ describe('spread', () => {
   })
 })
 
+describe('startOfWeek', () => {
+  it('goes back to Sunday midnight UTC', () => {
+    expect(startOfWeek(NOW).toISOString()).toBe('2026-11-29T00:00:00.000Z') // Thu 3 Dec -> Sun 29 Nov
+  })
+
+  it('stays on a Sunday', () => {
+    expect(startOfWeek(new Date('2026-11-29T23:59:00Z')).toISOString()).toBe('2026-11-29T00:00:00.000Z')
+  })
+})
+
 describe('weeksPlanned', () => {
   it('covers the week of the last slot', () => {
-    expect(weeksPlanned([slot(1, '2026-11-01', '2026-11-08')])).toBe(1)
-    expect(weeksPlanned([slot(1, '2026-11-01', '2026-11-08'), slot(2, '2026-12-26', '2026-12-28')])).toBe(8)
+    expect(weeksPlanned([slot(1, '2026-11-01', '2026-11-08')], START)).toBe(1)
+    expect(weeksPlanned([slot(1, '2026-11-01', '2026-11-08'), slot(2, '2026-12-26', '2026-12-28')], START)).toBe(8)
   })
 
   it('defaults to 8 weeks for an empty rota', () => {
-    expect(weeksPlanned([])).toBe(8)
+    expect(weeksPlanned([], START)).toBe(8)
   })
 })
 
@@ -81,13 +92,13 @@ describe('findGaps', () => {
   it('finds turns with no slot (nobody was free)', () => {
     // 1 week, every 3 days -> 1, 4 and 7 Nov. The 4 Nov turn is missing.
     const slots = [slot(1, '2026-11-01', '2026-11-04'), slot(2, '2026-11-07', '2026-11-10')]
-    expect(findGaps([bins], slots, 1)).toEqual([
+    expect(findGaps([bins], slots, 1, START)).toEqual([
       { task_id: 1, task_name: 'Bins', start: '2026-11-04T00:00:00Z', end: '2026-11-07T00:00:00Z' },
     ])
   })
 
   it('finds nothing when every turn has someone', () => {
     const slots = [slot(1, '2026-11-01', '2026-11-04'), slot(2, '2026-11-04', '2026-11-07'), slot(3, '2026-11-07', '2026-11-10')]
-    expect(findGaps([bins], slots, 1)).toEqual([])
+    expect(findGaps([bins], slots, 1, START)).toEqual([])
   })
 })

@@ -27,7 +27,7 @@ export function AwayForm({ household, slots, onChange }: { household: Household;
     try {
       await api.addAway(household.id, { member_id: memberId, ...awayPeriod(from, to) })
       // Plan the same period again: future chores move off the person who is away.
-      await api.generate(household.id, weeksPlanned(slots))
+      await api.generate(household.id, weeksPlanned(slots, household.start))
       const name = household.members.find((m) => m.id === memberId)?.name ?? 'They'
       const first = new Date(`${from}T00:00:00Z`)
       const last = new Date(`${to}T00:00:00Z`)

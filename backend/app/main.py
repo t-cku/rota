@@ -1,6 +1,6 @@
 """The API. Each endpoint: load from the database -> call the engine -> save."""
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import select
@@ -28,7 +28,6 @@ from .schemas import (
 )
 from .tables import HouseholdRow, MemberRow, SlotRow, TaskRow, UnavailabilityRow
 
-ROTA_START = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
 
 @asynccontextmanager
@@ -54,6 +53,12 @@ def get_now():
     return datetime.now(timezone.utc)
 
 
+def start_of_week(now):
+    """Midnight UTC on the Sunday of this week (Sunday itself if today is Sunday)."""
+    days_since_sunday = (now.weekday() + 1) % 7  # weekday(): Monday = 0 ... Sunday = 6
+    return (now - timedelta(days=days_since_sunday)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def get_household(db, household_id):
     """Load a household, or reply 404 if it doesn't exist."""
     household = db.get(HouseholdRow, household_id)
@@ -72,6 +77,7 @@ def household_out(household):
     return HouseholdOut(
         id=household.id,
         name=household.name,
+        start=from_db(household.start),
         members=[MemberOut(id=m.id, name=m.name) for m in household.members],
         tasks=[
             TaskOut(id=t.id, name=t.name, weight=t.weight, every_n_days=t.every_n_days)
@@ -81,9 +87,9 @@ def household_out(household):
 
 
 @app.post("/households", response_model=HouseholdOut, status_code=201)
-def create_household(body: HouseholdIn, db: Session = Depends(get_db)):
-    """Create a household together with its members and tasks."""
-    household = HouseholdRow(name=body.name)
+def create_household(body: HouseholdIn, db: Session = Depends(get_db), now: datetime = Depends(get_now)):
+    """Create a household together with its members and tasks. Its rota starts this week."""
+    household = HouseholdRow(name=body.name, start=to_db(start_of_week(now)))
     household.members = [MemberRow(name=name) for name in body.members]
     household.tasks = [
         TaskRow(name=t.name, weight=t.weight, every_n_days=t.every_n_days) for t in body.tasks
@@ -151,7 +157,7 @@ def generate(
     db: Session = Depends(get_db),
     now: datetime = Depends(get_now),
 ):
-    """Make the rota from ROTA_START for `weeks` weeks.
+    """Make the rota from the household's start for `weeks` weeks.
     - Slots that have started, are done, or were swapped are kept exactly as they are.
     - Future pending slots are replaced by a fresh rota (e.g. to respect a new holiday).
     - Any gaps (no slot yet for that chore at that time) are filled, past or future."""
@@ -171,7 +177,7 @@ def generate(
     ]
 
     # 2. Engine: the fair rota for the whole period
-    new_slots = assign(members, tasks, away, ROTA_START, body.weeks)
+    new_slots = assign(members, tasks, away, from_db(household.start), body.weeks)
 
     # 3. Save: keep the past, anything done and agreed swaps; replace the rest of the future; fill gaps
     kept = set()

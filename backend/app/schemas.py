@@ -69,6 +69,7 @@ class TaskOut(BaseModel):
 class HouseholdOut(BaseModel):
     id: int
     name: str
+    start: datetime
     members: list[MemberOut]
     tasks: list[TaskOut]
 

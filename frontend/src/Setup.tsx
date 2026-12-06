@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api, ApiError, type Household } from './api'
 import { ErrorText } from './ErrorText'
 import { choreCode, initial, memberColour } from './members'
+import { formatDay, startOfWeek } from './rota'
 import { setupErrors, type SetupErrors } from './setupErrors'
 
 type Chore = { name: string; weight: number; days: number }
@@ -223,7 +224,7 @@ export function Setup({ onCreated }: { onCreated: (household: Household) => void
               ))}
             </select>
           </label>
-          <p className="mono muted small">Starts Sun 1 Nov 2026 · times in UTC</p>
+          <p className="mono muted small">Starts {formatDay(startOfWeek(new Date()))} · times in UTC</p>
           {errors.general && <ErrorText>{errors.general}</ErrorText>}
           <button type="submit" className="button button--primary" disabled={saving}>
             {saving ? 'Creating…' : 'Create rota'}

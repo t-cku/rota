@@ -2,7 +2,7 @@
 
 export type Member = { id: number; name: string }
 export type Task = { id: number; name: string; weight: number; every_n_days: number }
-export type Household = { id: number; name: string; members: Member[]; tasks: Task[] }
+export type Household = { id: number; name: string; start: string; members: Member[]; tasks: Task[] }
 
 export type SlotStatus = 'pending' | 'done' | 'skipped'
 export type Slot = {

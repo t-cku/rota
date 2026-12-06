@@ -1,3 +1,7 @@
+from datetime import datetime, timezone
+
+from backend.app.main import app, get_now
+
 FLAT = {
     "name": "Flat 3",
     "members": ["alice", "bob"],
@@ -8,12 +12,19 @@ FLAT = {
 }
 
 
+def created_on(client, when):
+    """Create FLAT as if today were `when`."""
+    app.dependency_overrides[get_now] = lambda: datetime.fromisoformat(when).replace(tzinfo=timezone.utc)
+    return client.post("/households", json=FLAT)
+
+
 def test_create_household(client):
-    response = client.post("/households", json=FLAT)
+    response = created_on(client, "2026-11-01T09:00:00")  # a Sunday
     assert response.status_code == 201
     assert response.json() == {
         "id": 1,
         "name": "Flat 3",
+        "start": "2026-11-01T00:00:00Z",
         "members": [{"id": 1, "name": "alice"}, {"id": 2, "name": "bob"}],
         "tasks": [
             {"id": 1, "name": "sweep and mop", "weight": 3, "every_n_days": 7},
@@ -71,3 +82,19 @@ def test_read_unknown_household_is_404(client):
     response = client.get("/households/99")
     assert response.status_code == 404
     assert "household 99 not found" in response.text
+
+
+def test_rota_starts_on_the_sunday_of_the_week_it_was_created(client):
+    created = created_on(client, "2027-03-10T15:30:00").json()  # a Wednesday
+    assert created["start"] == "2027-03-07T00:00:00Z"
+    slots = client.post("/households/1/generate", json={"weeks": 1}).json()
+    assert slots[0]["start"] == "2027-03-07T00:00:00Z"
+
+
+def test_generating_again_later_keeps_the_same_start(client):
+    created_on(client, "2027-03-10T15:30:00")
+    client.post("/households/1/generate", json={"weeks": 4})
+    app.dependency_overrides[get_now] = lambda: datetime(2027, 3, 24, tzinfo=timezone.utc)  # two weeks on
+    slots = client.post("/households/1/generate", json={"weeks": 4}).json()
+    assert slots[0]["start"] == "2027-03-07T00:00:00Z"
+    assert client.get("/households/1").json()["start"] == "2027-03-07T00:00:00Z"

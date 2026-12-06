@@ -52,16 +52,21 @@ export function pointsSpread(scores: Score[]): number {
   return points.length ? Math.max(...points) - Math.min(...points) : 0
 }
 
-/** Rotas start here. */
-export const ROTA_START = Date.parse('2026-11-01T00:00:00Z')
-const WEEK = 7 * 86_400_000
+const DAY = 86_400_000
+const WEEK = 7 * DAY
+
+/** Midnight UTC on the Sunday of this week: where a new household's rota starts. */
+export function startOfWeek(now: Date): Date {
+  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  return new Date(midnight - now.getUTCDay() * DAY) // getUTCDay(): Sunday = 0
+}
 
 /** How many weeks the current rota covers, so generating again plans the same period.
  *  The engine makes slots that start before start + weeks, so: weeks = (last start's week) + 1. */
-export function weeksPlanned(slots: Slot[]): number {
+export function weeksPlanned(slots: Slot[], start: string): number {
   if (!slots.length) return 8
   const lastStart = Math.max(...slots.map((s) => Date.parse(s.start)))
-  return Math.min(52, Math.max(1, Math.floor((lastStart - ROTA_START) / WEEK) + 1))
+  return Math.min(52, Math.max(1, Math.floor((lastStart - Date.parse(start)) / WEEK) + 1))
 }
 
 /** Turn an inclusive pair of calendar days ("2026-12-10", "2026-12-13") into the UTC period
@@ -74,15 +79,16 @@ export function awayPeriod(from: string, to: string): { start: string; end: stri
 /** A chore turn the engine left out because nobody was free. */
 export type Gap = { task_id: number; task_name: string; start: string; end: string }
 
-/** Every turn the rota should have (each chore every N days from ROTA_START, for `weeks`)
+/** Every turn the rota should have (each chore every N days from the household's start, for `weeks`)
  *  that has no slot: nobody was free, so anyone can volunteer. Same dates as the engine makes. */
-export function findGaps(tasks: Task[], slots: Slot[], weeks: number): Gap[] {
+export function findGaps(tasks: Task[], slots: Slot[], weeks: number, start: string): Gap[] {
   const have = new Set(slots.map((s) => `${s.task_id}@${Date.parse(s.start)}`))
-  const windowEnd = ROTA_START + weeks * WEEK
+  const first = Date.parse(start)
+  const windowEnd = first + weeks * WEEK
   const gaps: Gap[] = []
   for (const task of tasks) {
     const every = task.every_n_days * 86_400_000
-    for (let t = ROTA_START; t < windowEnd; t += every) {
+    for (let t = first; t < windowEnd; t += every) {
       if (!have.has(`${task.id}@${t}`)) {
         gaps.push({ task_id: task.id, task_name: task.name, start: iso(t), end: iso(t + every) })
       }

@@ -40,7 +40,7 @@ export function HouseholdScreen({ household }: { household: Household }) {
 
   const reload = () => setVersion((v) => v + 1)
   // Turns the engine left out because nobody was free: shown, so anyone can volunteer.
-  const gaps = slots ? findGaps(household.tasks, slots, weeksPlanned(slots)) : []
+  const gaps = slots ? findGaps(household.tasks, slots, weeksPlanned(slots, household.start), household.start) : []
 
   return (
     <div className="page">
