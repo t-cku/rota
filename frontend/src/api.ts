@@ -79,8 +79,12 @@ function capitalise(text: string): string {
 }
 
 // In development Vite forwards /api to the backend. When hosted, VITE_API_HOST is the backend's
-// address (set by render.yaml), e.g. rota-api.onrender.com.
-const API_URL = import.meta.env.VITE_API_HOST ? `https://${import.meta.env.VITE_API_HOST}` : '/api'
+// name (set by render.yaml). Render gives just the bare name, e.g. rota-api-i7nm, so we add
+// .onrender.com to make the public address.
+const API_HOST: string | undefined = import.meta.env.VITE_API_HOST
+const API_URL = API_HOST
+  ? `https://${API_HOST.includes('.') ? API_HOST : `${API_HOST}.onrender.com`}`
+  : '/api'
 
 async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   let response: Response
